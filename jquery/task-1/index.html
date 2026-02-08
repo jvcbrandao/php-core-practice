@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>Cadastro dinâmico</title>
+</head>
+
+<body>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script>
+        $(document).ready(() => {
+            var vetorNomes = [];
+
+            $('#listaNomes').on('click', '.btnRemover', function () {
+
+                vetorNomes = vetorNomes.filter((e) => e.id != (this.id));
+
+                $('.pessoasCadastradas')
+                    .empty()
+                    .append(
+                        `${vetorNomes.length}`
+                    );
+                $("#listaNomes")
+                    .empty();
+
+                vetorNomes.forEach((e) => {
+                    $("#listaNomes")
+                        .append(`
+                                <tr>
+                                    <td>
+                                        <td>${e.nome}</td>
+                                    </td>
+                                    <td>
+                                            <input 
+                                            type="button" 
+                                            class="btnRemover"
+                                            value="Remover Nome" 
+                                            id="${e.id}">
+                                    </td>
+                                </tr>
+                        `);
+                })
+            });
+
+            $('#salvarNome').click(() => {
+
+                if (($('#nome').val() == "") ) {
+                    $('.mensagem')
+                        .empty()
+                        .append("O campo nome não pode estar vazio!")
+                    return
+                }
+                else{
+                    $('.mensagem').empty();
+                }
+
+                let id = `${Date.now()}`;
+
+                vetorNomes.push(
+                    {
+                        "id": id,
+                        "nome": $('#nome').val()
+                    }
+                );
+
+                $("#listaNomes").empty();
+                
+                $('.pessoasCadastradas')
+                    .empty()
+                    .append(
+                        `${vetorNomes.length}`
+                    );
+
+                vetorNomes.forEach((e) => {
+                    $("#listaNomes")
+                        .append(`
+                            <tr>
+                                <td>
+                                    ${e.nome}
+                                </td>
+                                <td>
+                                        <input 
+                                            type="button" 
+                                            class="btnRemover" 
+                                            value="Remover Nome"
+                                            id="${e.id}" 
+                                        >
+                                </td>
+                            </tr>
+                        `);
+                })
+
+                $('#nome')
+                    .val('')
+                    .focus();
+
+            });
+        }
+        );
+
+    </script>
+    <form action="">
+        <label for="nome">Nome: </label>
+        <input type="text" name="nome" id="nome" placeholder="Insira seu nome aqui">
+        <input id="salvarNome" type="button" value="Adicionar nome">
+    </form>
+
+    <table>
+        <tr class="mensagem"></tr>
+        <tr>
+            <td>Pessoas Cadastradas</td>
+            <td class="pessoasCadastradas">0</td>
+        </tr>
+        <tr id="listaNomes">
+
+        </tr>
+    </table>
+</body>
+
+</html>

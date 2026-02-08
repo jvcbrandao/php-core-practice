@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style.css">
+    <title>Aprendendo AJAX</title>
+</head>
+
+
+<body>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
+    <script>
+
+        $(document).ready(() => {
+            let timer = null;
+            var tipoDado
+            $('#doc').on('keyup', function () {
+                clearTimeout(timer);
+
+                timer = setTimeout(() => {
+
+                    let data = $(this).val().replace(/[^0-9]/g, "");
+                    
+                    if (data.length == 11) {
+                        tipoDado = 'cpf';
+                    }
+                    else if (data.length == 14) {
+                        tipoDado = 'cnpj';
+                    }
+                    else {
+                        $("#mensagem")
+                            .toggleClass("erro")
+                            .toggleClass("visivel");
+                    }
+
+                    $.ajax({
+                        url: "http://localhost:8000/validarDados.php",   // ex: "/validarDados.php"
+                        method: "POST",                                // ou "POST"
+                        dataType: "json",                             // "json", "text", etc.
+                        data: {
+                            tipoDado,
+                            data
+                        },
+                    })
+                        .done(function (response, textStatus, jqXHR) {
+                            $('#btnContinuar').toggleClass('desabilitado', response);
+                        })
+                        .fail(function (jqXHR, textStatus, errorThrown) {
+                            // erro (HTTP != 2xx), timeout, abort, parse error, etc.
+                            // jqXHR.status, jqXHR.responseText
+                            // console.log("error", jqXHR.status, textStatus, errorThrown);
+                        })
+                        .always(function (jqXHRorData, textStatus, jqXHRorError) {
+                            // sempre executa (sucesso ou erro)
+                            // ex: esconder loading, reabilitar botão
+                            // console.log("always", textStatus);
+                        });
+
+
+
+
+                }, 3000);
+            });
+        }
+        )
+    </script>
+    <div class="container">
+        <form action="" method="post">
+
+            <label for="doc">Insira o CPF ou CNPJ: </label>
+            <input type="text" placeholder="Inserir CPF ou CNPJ" id="doc">
+            <div id="mensagem" class="visivel">O CPF ou CNPJ está incorreto</div>
+            <button type="submit" class="desabilitado" id="btnContinuar">Continuar</button>
+        </form>
+    </div>
+</body>
+
+</html>

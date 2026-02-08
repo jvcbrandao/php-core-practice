@@ -1,0 +1,28 @@
+form{
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+    width: 50%;
+    height: 600px;
+    margin: auto;
+}
+
+input, button{
+    height: 2rem;
+}
+
+.erro{
+    font-size: 10px;
+    color: red;
+    font-weight: 700;
+}
+
+.visivel{
+    display: none;
+}
+
+.desabilitado {
+    opacity: 0.5;
+    pointer-events: none;
+    cursor: not-allowed;
+}
