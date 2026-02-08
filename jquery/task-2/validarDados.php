@@ -1,4 +1,4 @@
-<?php
+﻿<?php
 header('Content-Type: application/json; charset=utf-8');
 
 function onlyDigits($v) {
@@ -49,9 +49,19 @@ function validarCNPJ($cnpj) {
   return $cnpj === ($base12 . $dv1 . $dv2);
 }
 
-// --------- lê entrada (GET ou POST) ----------
-$valor = $_POST['data'] ?? $_GET['data'] ?? '';
-$tipo  = strtolower($_POST['tipoDado'] ?? $_GET['tipoDado'] ?? '');
+// --------- lÃª entrada (GET ou POST) ----------
+$jsonBody = [];
+$rawBody = file_get_contents('php://input');
+
+if ($rawBody !== false && trim($rawBody) !== '') {
+  $decoded = json_decode($rawBody, true);
+  if (json_last_error() === JSON_ERROR_NONE && is_array($decoded)) {
+    $jsonBody = $decoded;
+  }
+}
+
+$valor = $jsonBody['valor'] ?? $_POST['valor'] ?? $_GET['valor'] ?? '';
+$tipo  = strtolower($jsonBody['tipo'] ?? $_POST['tipo'] ?? $_GET['tipo'] ?? '');
 
 $doc = onlyDigits($valor);
 
@@ -65,3 +75,5 @@ if ($tipo === 'cpf') {
 }
 
 echo json_encode($ok);
+
+

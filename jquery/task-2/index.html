@@ -8,71 +8,125 @@
     <title>Aprendendo AJAX</title>
 </head>
 
-
 <body>
     <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
-    <script>
 
+    <script>
         $(document).ready(() => {
             let timer = null;
-            var tipoDado
-            $('#doc').on('keyup', function () {
+            let lastRequestId = 0;
+            let currentXhr = null;
+
+            const $form = $('form');
+            const $doc = $('#doc');
+            const $msg = $('#mensagem');
+            const $btn = $('#btnContinuar');
+
+            const setButtonDisabled = (disabled) => {
+                $btn.prop('disabled', disabled);
+                $btn.toggleClass('desabilitado', disabled);
+            };
+
+            const setStatus = ({ text = '', show = false, isError = false } = {}) => {
+                $msg.text(text);
+                $msg.toggleClass('oculto', !show);
+                $msg.toggleClass('erro', isError);
+            };
+
+            const resetInvalidState = (text) => {
+                setStatus({ text, show: true, isError: true });
+                setButtonDisabled(true);
+            };
+
+            const startLoading = () => {
+                setStatus({ text: 'Validando...', show: true, isError: false });
+                setButtonDisabled(true);
+            };
+
+            const setValid = (tipo) => {
+                setStatus({ text: `Válido (${tipo.toUpperCase()})`, show: true, isError: false });
+                setButtonDisabled(false);
+            };
+
+            const setInvalid = (text) => {
+                setStatus({ text, show: true, isError: true });
+                setButtonDisabled(true);
+            };
+
+            // Bloqueia submit sempre (o desafio é só validação/fluxo)
+            $form.on('submit', (e) => {
+                e.preventDefault();
+
+                if ($btn.prop('disabled')) {
+                    setInvalid('Corrija o documento antes de continuar.');
+                    return;
+                }
+
+                // Se quiser, aqui você seguiria o fluxo real (ex.: avançar)
+            });
+
+            $doc.on('keyup', function () {
                 clearTimeout(timer);
 
                 timer = setTimeout(() => {
+                    const digits = $(this).val().replace(/\D/g, '');
 
-                    let data = $(this).val().replace(/[^0-9]/g, "");
-                    
-                    if (data.length == 11) {
-                        tipoDado = 'cpf';
-                    }
-                    else if (data.length == 14) {
-                        tipoDado = 'cnpj';
-                    }
-                    else {
-                        $("#mensagem")
-                            .toggleClass("erro")
-                            .toggleClass("visivel");
+                    // Estado determinístico para tamanho inválido
+                    if (digits.length !== 11 && digits.length !== 14) {
+                        if (currentXhr) currentXhr.abort();
+                        resetInvalidState('Documento deve ter 11 (CPF) ou 14 (CNPJ) dígitos.');
+                        return;
                     }
 
-                    $.ajax({
-                        url: "http://localhost:8000/validarDados.php",   // ex: "/validarDados.php"
-                        method: "POST",                                // ou "POST"
-                        dataType: "json",                             // "json", "text", etc.
+                    const tipoDado = (digits.length === 11) ? 'cpf' : 'cnpj';
+
+                    // Race condition: id da requisição + abort do XHR anterior
+                    const requestId = ++lastRequestId;
+                    if (currentXhr) currentXhr.abort();
+
+                    startLoading();
+
+                    currentXhr = $.ajax({
+                        url: "http://localhost:8000/validarDados.php",
+                        method: "POST",
+                        dataType: "json",
                         data: {
-                            tipoDado,
-                            data
-                        },
+                            tipo: tipoDado,
+                            valor: digits
+                        }
                     })
-                        .done(function (response, textStatus, jqXHR) {
-                            $('#btnContinuar').toggleClass('desabilitado', response);
+                        .done(function (response) {
+                            // só a última resposta pode mexer na UI
+                            if (requestId !== lastRequestId) return;
+
+                            if (response === true) {
+                                setValid(tipoDado);
+                            } else {
+                                setInvalid('Documento inválido.');
+                            }
                         })
-                        .fail(function (jqXHR, textStatus, errorThrown) {
-                            // erro (HTTP != 2xx), timeout, abort, parse error, etc.
-                            // jqXHR.status, jqXHR.responseText
-                            // console.log("error", jqXHR.status, textStatus, errorThrown);
-                        })
-                        .always(function (jqXHRorData, textStatus, jqXHRorError) {
-                            // sempre executa (sucesso ou erro)
-                            // ex: esconder loading, reabilitar botão
-                            // console.log("always", textStatus);
+                        .fail(function (xhr, status) {
+                            // abort é esperado quando o usuário digita rápido
+                            if (status === 'abort') return;
+                            if (requestId !== lastRequestId) return;
+
+                            setInvalid('Erro ao validar documento.');
                         });
-
-
-
-
-                }, 3000);
+                }, 600);
             });
-        }
-        )
+
+            // estado inicial
+            setButtonDisabled(true);
+            setStatus({ text: '', show: false, isError: false });
+        });
     </script>
+
     <div class="container">
         <form action="" method="post">
-
             <label for="doc">Insira o CPF ou CNPJ: </label>
             <input type="text" placeholder="Inserir CPF ou CNPJ" id="doc">
-            <div id="mensagem" class="visivel">O CPF ou CNPJ está incorreto</div>
-            <button type="submit" class="desabilitado" id="btnContinuar">Continuar</button>
+            <div id="mensagem" class="oculto">O CPF ou CNPJ está incorreto</div>
+            <button type="submit" class="desabilitado" id="btnContinuar" disabled>Continuar</button>
         </form>
     </div>
 </body>
